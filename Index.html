@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Custom Audio Player</title>
+    <style>
+        #customPlayer {
+            width: 200px;
+            height: 50px;
+            background: rgb(0, 0, 0, 0.0);
+            padding: 10px;
+            border-radius: 5px;
+            text-align: center;
+        }
+
+        #playButton {
+            background-color: #4CAF50;
+            color: rgb(0, 0, 0);
+            padding: 10px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        #progressBar {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="customPlayer">
+        <button id="playButton">Play</button>
+    </div>
+
+    <audio id="audioPlayer">
+        <source src="audiofile.mp3" type="audio/mpeg">
+        Your browser does not support the audio tag.
+    </audio>
+
+    <script>
+    const audio = document.getElementById("audioPlayer");
+    const playButton = document.getElementById("playButton");
+
+    let lastPosition = 0;
+    let audioCompleted = false;
+
+    // Check if Storyline's GetPlayer() function is available
+    function syncWithStoryline() {
+        if (typeof GetPlayer === "function") {
+            const player = GetPlayer();
+
+            // Sync audio completion status with Storyline
+            player.SetVar("AudioCompleted", audioCompleted);
+            console.log("Audio status synced with Storyline: AudioCompleted =", audioCompleted);
+        }
+    }
+
+    // Check for saved position and completion status in localStorage
+    if (typeof(Storage) !== "undefined") {
+        const savedPosition = localStorage.getItem("audioPosition");
+        if (savedPosition) {
+            audio.currentTime = parseFloat(savedPosition);
+            lastPosition = parseFloat(savedPosition);
+            console.log("Resumed audio at position:", lastPosition);
+        }
+
+        const completedValue = localStorage.getItem("audioCompleted");
+        if (completedValue === "true") {
+            audioCompleted = true;
+            console.log("Audio was previously completed.");
+            alert("Audio has already been completed.");
+        }
+    }
+
+    // Play button click event
+    playButton.addEventListener('click', function() {
+        if (audioCompleted) {
+            alert("Audio has already been completed.");
+            return;
+        }
+        if (audio.paused) {
+            audio.play();
+            playButton.style.display = "none";  // Hide play button
+            console.log("Audio playback started.");
+        }
+    });
+
+    // Update position and save in localStorage
+    audio.addEventListener('timeupdate', () => {
+        lastPosition = audio.currentTime;
+        localStorage.setItem("audioPosition", lastPosition);
+        console.log("Time updated, current position:", lastPosition);
+    });
+
+    // Prevent seeking beyond last position
+    audio.addEventListener('seeking', () => {
+        if (audio.currentTime > lastPosition + 0.01) {
+            audio.currentTime = lastPosition;
+            console.log("Seeking beyond last position prevented.");
+        }
+    });
+
+    // When the audio ends, mark it as completed and sync with Storyline
+    audio.addEventListener('ended', () => {
+        audioCompleted = true;
+        localStorage.setItem("audioCompleted", "true");
+        console.log("Audio playback completed.");
+        alert("Audio playback completed.");
+
+        // Sync the audio completion with Storyline
+        syncWithStoryline();
+    });
+
+    // On page load, sync with Storyline if audio was completed
+    window.onload = () => {
+        if (audioCompleted) {
+            playButton.style.display = "none";  // Hide play button
+            console.log("Page loaded, audio already completed.");
+            //alert("Audio already completed.");
+        }
+
+        // Sync with Storyline variable if embedded
+        syncWithStoryline();
+    };
+    </script>
+</body>
+</html>
